@@ -1,3 +1,7 @@
 cd DSA\SORTING
 g++ sorting_algorithms.cpp -o sorting_algorithms
 .\sorting_algorithms.exe
+
+
+g++ test.cpp -o test
+.\test.exe

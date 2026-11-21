@@ -1,230 +1,320 @@
-/*
- * ============================================================
- *  HEAPS — Complete Reference
- * ============================================================
- *  A Heap is a complete binary tree stored as an array.
- *  Max-Heap: parent >= children   Min-Heap: parent <= children
- *
- *  Index relationships (0-based):
- *    parent(i)  = (i-1)/2
- *    left(i)    = 2*i+1
- *    right(i)   = 2*i+2
- *
- *  Topics:
- *   1. Min-Heap & Max-Heap implementation from scratch
- *   2. Heap Sort
- *   3. Kth Largest/Smallest Element — LC 215 / LC 703
- *   4. Top K Frequent Elements — LC 347
- *   5. Merge K Sorted Lists — LC 23
- *   6. Median from Data Stream — LC 295
- *   7. Task Scheduler — LC 621
- * ============================================================
- */
+#include <algorithm>
+#include <iostream>
+#include <queue>
+#include <unordered_map>
+#include <vector>
 
-#include <bits/stdc++.h>
 using namespace std;
 
-// ─────────────────────────────────────────────────────────────
-//  1. Min-Heap from scratch
-// ─────────────────────────────────────────────────────────────
+// ============================================================================
+// PART 1: IMPLEMENTATIONS
+// ============================================================================
+
+// 1A. Custom Min-Heap (from scratch using a dynamic array)
+// Rule: Every parent node is smaller than or equal to its children.
 class MinHeap {
-    vector<int> heap;
+ private:
+  vector<int> heap;
 
-    void siftUp(int i) {
-        while (i > 0 && heap[(i-1)/2] > heap[i]) {
-            swap(heap[(i-1)/2], heap[i]);
-            i = (i-1)/2;
-        }
+  int parent(int i) { return (i - 1) / 2; }
+  int leftChild(int i) { return 2 * i + 1; }
+  int rightChild(int i) { return 2 * i + 2; }
+
+  // Move a newly added element UP until the heap rule is restored
+  void siftUp(int index) {
+    while (index > 0 && heap[parent(index)] > heap[index]) {
+      swap(heap[parent(index)], heap[index]);
+      index = parent(index);
     }
+  }
 
-    void siftDown(int i) {
-        int n = heap.size();
-        while (2*i+1 < n) {
-            int smallest = i, l = 2*i+1, r = 2*i+2;
-            if (l < n && heap[l] < heap[smallest]) smallest = l;
-            if (r < n && heap[r] < heap[smallest]) smallest = r;
-            if (smallest == i) break;
-            swap(heap[i], heap[smallest]);
-            i = smallest;
-        }
+  // Move the root element DOWN until the heap rule is restored
+  void siftDown(int index) {
+    int size = heap.size();
+    while (leftChild(index) < size) {
+      int smallest = index;
+      int left = leftChild(index);
+      int right = rightChild(index);
+
+      if (left < size && heap[left] < heap[smallest]) {
+        smallest = left;
+      }
+      if (right < size && heap[right] < heap[smallest]) {
+        smallest = right;
+      }
+      if (smallest == index) {
+        break;  // Already in the right spot
+      }
+
+      swap(heap[index], heap[smallest]);
+      index = smallest;
     }
+  }
 
-public:
-    void push(int val) { heap.push_back(val); siftUp(heap.size()-1); }
+ public:
+  void push(int value) {
+    heap.push_back(value);
+    siftUp(heap.size() - 1);
+  }
 
-    int  top()  { return heap[0]; }
-    bool empty(){ return heap.empty(); }
-    int  size() { return heap.size(); }
-
-    void pop() {
-        heap[0] = heap.back(); heap.pop_back();
-        if (!heap.empty()) siftDown(0);
+  void pop() {
+    if (heap.empty()) return;
+    heap[0] = heap.back();  // Move last element to root
+    heap.pop_back();
+    if (!heap.empty()) {
+      siftDown(0);
     }
+  }
 
-    // Build heap from array in O(n)
-    void buildHeap(vector<int>& arr) {
-        heap = arr;
-        for (int i = heap.size()/2 - 1; i >= 0; i--)
-            siftDown(i);
+  int top() const { return heap[0]; }
+  bool empty() const { return heap.empty(); }
+  int size() const { return heap.size(); }
+
+  // Convert an unsorted array into a valid Min-Heap in O(n) time
+  void buildHeap(const vector<int>& arr) {
+    heap = arr;
+    // Start from the last non-leaf node and sift down
+    for (int i = (heap.size() / 2) - 1; i >= 0; i--) {
+      siftDown(i);
     }
+  }
 };
 
-// ─────────────────────────────────────────────────────────────
-//  2. Kth Largest Element — LC 215
-//  Use min-heap of size k: maintain top-k elements
-// ─────────────────────────────────────────────────────────────
-int findKthLargest(vector<int>& nums, int k) {
-    priority_queue<int, vector<int>, greater<int>> minPQ; // min-heap
-    for (int x : nums) {
-        minPQ.push(x);
-        if ((int)minPQ.size() > k) minPQ.pop();
-    }
-    return minPQ.top();
+// 1B. C++ Built-in Heaps (STL priority_queue)
+void stlHeapQuickReference() {
+  // Max-Heap is the default in C++ (largest element stays on top)
+  priority_queue<int> maxHeap;
+
+  // Min-Heap requires two extra template arguments (smallest element stays on
+  // top)
+  priority_queue<int, vector<int>, greater<int>> minHeap;
 }
 
-// ─────────────────────────────────────────────────────────────
-//  3. Top K Frequent Elements — LC 347
-// ─────────────────────────────────────────────────────────────
-vector<int> topKFrequent(vector<int>& nums, int k) {
-    unordered_map<int,int> freq;
-    for (int x : nums) freq[x]++;
+// ============================================================================
+// PART 2: PRACTICAL EXAMPLES (Easy -> Advanced)
+// ============================================================================
 
-    // Min-heap by frequency
-    priority_queue<pair<int,int>, vector<pair<int,int>>, greater<>> pq;
-    for (auto& [val, cnt] : freq) {
-        pq.push({cnt, val});
-        if ((int)pq.size() > k) pq.pop();
+// Example 1: Kth Largest Element (LeetCode 215)
+// Idea: Keep a Min-Heap of size k. Drop anything smaller than the top k
+// elements.
+int findKthLargest(const vector<int>& nums, int k) {
+  priority_queue<int, vector<int>, greater<int>> minHeap;
+
+  for (int num : nums) {
+    minHeap.push(num);
+    if ((int)minHeap.size() > k) {
+      minHeap.pop();  // Remove the smallest so only top k remain
     }
-
-    vector<int> res;
-    while (!pq.empty()) { res.push_back(pq.top().second); pq.pop(); }
-    return res;
+  }
+  return minHeap.top();
 }
 
-// ─────────────────────────────────────────────────────────────
-//  4. Merge K Sorted Lists — LC 23
-// ─────────────────────────────────────────────────────────────
-struct ListNode { int val; ListNode* next; ListNode(int v) : val(v), next(nullptr) {} };
+// Example 2: Top K Frequent Elements (LeetCode 347)
+// Idea: Count frequencies, then use a Min-Heap of pairs {frequency, number}.
+vector<int> topKFrequent(const vector<int>& nums, int k) {
+  unordered_map<int, int> freqMap;
+  for (int num : nums) {
+    freqMap[num]++;
+  }
 
-ListNode* mergeKLists(vector<ListNode*>& lists) {
-    using T = pair<int, ListNode*>;
-    priority_queue<T, vector<T>, greater<T>> pq; // min-heap by value
+  // Pairs are compared by their first value (frequency) automatically
+  priority_queue<pair<int, int>, vector<pair<int, int>>, greater<>> minHeap;
 
-    for (auto node : lists)
-        if (node) pq.push({node->val, node});
-
-    ListNode dummy(0); ListNode* cur = &dummy;
-    while (!pq.empty()) {
-        auto [val, node] = pq.top(); pq.pop();
-        cur->next = node; cur = cur->next;
-        if (node->next) pq.push({node->next->val, node->next});
+  for (auto& [num, count] : freqMap) {
+    minHeap.push({count, num});
+    if ((int)minHeap.size() > k) {
+      minHeap.pop();
     }
-    return dummy.next;
+  }
+
+  vector<int> result;
+  while (!minHeap.empty()) {
+    result.push_back(minHeap.top().second);
+    minHeap.pop();
+  }
+  return result;
 }
 
-// ─────────────────────────────────────────────────────────────
-//  5. Median from Data Stream — LC 295
-//  Two heaps: max-heap for lower half, min-heap for upper half
-// ─────────────────────────────────────────────────────────────
+// Example 3: Merge K Sorted Linked Lists (LeetCode 23)
+// Idea: Put the head of each list into a Min-Heap to always grab the next
+// smallest node.
+struct ListNode {
+  int val;
+  ListNode* next;
+  ListNode(int v) : val(v), next(nullptr) {}
+};
+
+ListNode* mergeKLists(const vector<ListNode*>& lists) {
+  using NodeEntry = pair<int, ListNode*>;
+  priority_queue<NodeEntry, vector<NodeEntry>, greater<NodeEntry>> minHeap;
+
+  for (ListNode* head : lists) {
+    if (head != nullptr) {
+      minHeap.push({head->val, head});
+    }
+  }
+
+  ListNode dummy(0);
+  ListNode* tail = &dummy;
+
+  while (!minHeap.empty()) {
+    auto [val, smallestNode] = minHeap.top();
+    minHeap.pop();
+
+    tail->next = smallestNode;
+    tail = tail->next;
+
+    if (smallestNode->next != nullptr) {
+      minHeap.push({smallestNode->next->val, smallestNode->next});
+    }
+  }
+  return dummy.next;
+}
+
+// Example 4: Median from a Data Stream (LeetCode 295)
+// Idea: Split numbers into two halves:
+//       - lowerHalf (Max-Heap): stores the smaller half of numbers
+//       - upperHalf (Min-Heap): stores the larger half of numbers
 class MedianFinder {
-    priority_queue<int>                          maxH; // lower half
-    priority_queue<int, vector<int>, greater<int>> minH; // upper half
+ private:
+  priority_queue<int> lowerHalf;
+  priority_queue<int, vector<int>, greater<int>> upperHalf;
 
-public:
-    void addNum(int num) {
-        maxH.push(num);
-        minH.push(maxH.top()); maxH.pop();
-        if (minH.size() > maxH.size() + 1) {
-            maxH.push(minH.top()); minH.pop();
-        }
-    }
+ public:
+  void addNum(int num) {
+    lowerHalf.push(num);
 
-    double findMedian() {
-        if (minH.size() == maxH.size())
-            return (maxH.top() + minH.top()) / 2.0;
-        return minH.top();
+    // Ensure every number in lowerHalf <= every number in upperHalf
+    upperHalf.push(lowerHalf.top());
+    lowerHalf.pop();
+
+    // Keep lowerHalf equal in size or 1 element larger than upperHalf
+    if (upperHalf.size() > lowerHalf.size()) {
+      lowerHalf.push(upperHalf.top());
+      upperHalf.pop();
     }
+  }
+
+  double findMedian() {
+    if (lowerHalf.size() > upperHalf.size()) {
+      return lowerHalf.top();
+    }
+    return (lowerHalf.top() + upperHalf.top()) / 2.0;
+  }
 };
 
-// ─────────────────────────────────────────────────────────────
-//  6. Task Scheduler — LC 621
-//  Greedy: always process most frequent remaining task
-// ─────────────────────────────────────────────────────────────
-int leastInterval(vector<char>& tasks, int n) {
-    vector<int> freq(26, 0);
-    for (char t : tasks) freq[t - 'A']++;
+// Example 5: Task Scheduler (LeetCode 621)
+// Idea: Always schedule the most frequent remaining tasks first in blocks of (n
+// + 1).
+int leastInterval(const vector<char>& tasks, int n) {
+  vector<int> counts(26, 0);
+  for (char task : tasks) {
+    counts[task - 'A']++;
+  }
 
-    priority_queue<int> maxH(freq.begin(), freq.end());
-    int time = 0;
-
-    while (!maxH.empty()) {
-        vector<int> temp;
-        int cycles = n + 1;
-        while (cycles > 0 && !maxH.empty()) {
-            temp.push_back(maxH.top() - 1); maxH.pop(); cycles--;
-        }
-        for (int t : temp) if (t > 0) maxH.push(t);
-        time += maxH.empty() ? (n + 1 - cycles) : (n + 1);
+  priority_queue<int> maxHeap;
+  for (int count : counts) {
+    if (count > 0) {
+      maxHeap.push(count);
     }
-    return time;
+  }
+
+  int totalTime = 0;
+  while (!maxHeap.empty()) {
+    vector<int> remaining;
+    int cycleLength = n + 1;
+
+    while (cycleLength > 0 && !maxHeap.empty()) {
+      int currentCount = maxHeap.top();
+      maxHeap.pop();
+      if (currentCount - 1 > 0) {
+        remaining.push_back(currentCount - 1);
+      }
+      cycleLength--;
+    }
+
+    for (int count : remaining) {
+      maxHeap.push(count);
+    }
+
+    // If tasks remain, we used the full (n + 1) window (including idle slots).
+    // If no tasks remain, only add the slots actually executed in this final
+    // round.
+    totalTime += maxHeap.empty() ? (n + 1 - cycleLength) : (n + 1);
+  }
+  return totalTime;
 }
 
-// ─────────────────────────────────────────────────────────────
+// ============================================================================
+// PART 3: RUNNABLE EXAMPLES
+// ============================================================================
+
+ListNode* buildLinkedList(const vector<int>& values) {
+  ListNode dummy(0);
+  ListNode* tail = &dummy;
+  for (int val : values) {
+    tail->next = new ListNode(val);
+    tail = tail->next;
+  }
+  return dummy.next;
+}
+
 int main() {
-    cout << "===== Heaps =====\n\n";
+  // --- Implementation Demo ---
+  cout << "1. Custom Min-Heap:\n";
+  MinHeap minHeap;
+  for (int x : {5, 3, 8, 1, 4, 9, 2}) {
+    minHeap.push(x);
+  }
+  cout << "   Sorted pop order: ";
+  while (!minHeap.empty()) {
+    cout << minHeap.top() << " ";
+    minHeap.pop();
+  }
+  cout << "\n";
 
-    // 1. Custom MinHeap
-    cout << "1. Custom Min-Heap:\n";
-    MinHeap mh;
-    for (int x : {5, 3, 8, 1, 4, 9, 2}) mh.push(x);
-    cout << "   Extracting in order: ";
-    while (!mh.empty()) { cout << mh.top() << " "; mh.pop(); }
-    cout << "\n";
+  minHeap.buildHeap({4, 10, 3, 5, 1});
+  cout << "   Top after O(n) buildHeap: " << minHeap.top() << "\n\n";
 
-    // Build heap
-    vector<int> arr = {4, 10, 3, 5, 1};
-    mh.buildHeap(arr);
-    cout << "   Build heap {4,10,3,5,1}, top: " << mh.top() << "\n"; // 1
+  // --- Example 1: Kth Largest ---
+  vector<int> nums = {3, 2, 1, 5, 6, 4};
+  cout << "2. 2nd Largest in {3, 2, 1, 5, 6, 4}: " << findKthLargest(nums, 2)
+       << "\n\n";
 
-    // 2. Kth Largest
-    vector<int> nums = {3, 2, 1, 5, 6, 4};
-    cout << "\n2. 2nd largest in {3,2,1,5,6,4}: "
-         << findKthLargest(nums, 2) << "\n"; // 5
+  // --- Example 2: Top K Frequent ---
+  vector<int> freqNums = {1, 1, 1, 2, 2, 3};
+  cout << "3. Top 2 Frequent in {1, 1, 1, 2, 2, 3}: ";
+  for (int x : topKFrequent(freqNums, 2)) {
+    cout << x << " ";
+  }
+  cout << "\n\n";
 
-    // 3. Top K Frequent
-    vector<int> freq = {1, 1, 1, 2, 2, 3};
-    auto topK = topKFrequent(freq, 2);
-    cout << "\n3. Top 2 frequent in {1,1,1,2,2,3}: ";
-    for (int x : topK) cout << x << " ";
-    cout << "\n"; // 1 2
+  // --- Example 3: Merge K Sorted Lists ---
+  vector<ListNode*> lists = {buildLinkedList({1, 4, 5}),
+                             buildLinkedList({1, 3, 4}),
+                             buildLinkedList({2, 6})};
+  cout << "4. Merged K Sorted Lists: ";
+  ListNode* merged = mergeKLists(lists);
+  while (merged != nullptr) {
+    cout << merged->val << " ";
+    merged = merged->next;
+  }
+  cout << "\n\n";
 
-    // 4. Merge K sorted lists
-    auto makeList = [](vector<int> v) {
-        ListNode* head = nullptr;
-        for (int i = v.size() - 1; i >= 0; i--)
-            head = new ListNode(v[i]), head->next = (i < (int)v.size()-1 ? head->next : nullptr);
-        // Fix: build properly
-        ListNode dummy(0); ListNode* cur = &dummy;
-        for (int x : v) { cur->next = new ListNode(x); cur = cur->next; }
-        return dummy.next;
-    };
-    vector<ListNode*> lists = {makeList({1,4,5}), makeList({1,3,4}), makeList({2,6})};
-    cout << "\n4. Merge K sorted lists:\n   ";
-    ListNode* merged = mergeKLists(lists);
-    while (merged) { cout << merged->val << " "; merged = merged->next; }
-    cout << "\n"; // 1 1 2 3 4 4 5 6
+  // --- Example 4: Median Stream ---
+  cout << "5. Running Median for {1, 2, 3, 4, 5}:\n";
+  MedianFinder medianFinder;
+  for (int x : {1, 2, 3, 4, 5}) {
+    medianFinder.addNum(x);
+    cout << "   Added " << x << " -> Median: " << medianFinder.findMedian()
+         << "\n";
+  }
+  cout << "\n";
 
-    // 5. Median finder
-    cout << "\n5. Median from stream:\n";
-    MedianFinder mf;
-    for (int x : {1, 2, 3, 4, 5}) {
-        mf.addNum(x);
-        cout << "   After adding " << x << ": median = " << mf.findMedian() << "\n";
-    }
+  // --- Example 5: Task Scheduler ---
+  vector<char> tasks = {'A', 'A', 'A', 'B', 'B', 'B'};
+  cout << "6. Task Scheduler (cooldown = 2): " << leastInterval(tasks, 2)
+       << " intervals\n";
 
-    // 6. Task Scheduler
-    vector<char> tasks = {'A','A','A','B','B','B'};
-    cout << "\n6. Task scheduler (n=2): " << leastInterval(tasks, 2) << "\n"; // 8
-
-    return 0;
+  return 0;
 }

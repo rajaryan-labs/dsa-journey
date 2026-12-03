@@ -30,7 +30,7 @@ class MinHeap {
 
   // Move the root element DOWN until the heap rule is restored
   void siftDown(int index) {
-    int size = heap.size();
+    int size = (int)heap.size();
     while (leftChild(index) < size) {
       int smallest = index;
       int left = leftChild(index);
@@ -54,7 +54,7 @@ class MinHeap {
  public:
   void push(int value) {
     heap.push_back(value);
-    siftUp(heap.size() - 1);
+    siftUp((int)heap.size() - 1);
   }
 
   void pop() {
@@ -68,13 +68,13 @@ class MinHeap {
 
   int top() const { return heap[0]; }
   bool empty() const { return heap.empty(); }
-  int size() const { return heap.size(); }
+  int size() const { return (int)heap.size(); }
 
   // Convert an unsorted array into a valid Min-Heap in O(n) time
   void buildHeap(const vector<int>& arr) {
     heap = arr;
     // Start from the last non-leaf node and sift down
-    for (int i = (heap.size() / 2) - 1; i >= 0; i--) {
+    for (int i = (int)(heap.size() / 2) - 1; i >= 0; i--) {
       siftDown(i);
     }
   }
@@ -118,10 +118,14 @@ vector<int> topKFrequent(const vector<int>& nums, int k) {
   }
 
   // Pairs are compared by their first value (frequency) automatically
-  priority_queue<pair<int, int>, vector<pair<int, int>>, greater<>> minHeap;
+  priority_queue<pair<int, int>, vector<pair<int, int>>,
+                 greater<pair<int, int>>>
+      minHeap;
 
-  for (auto& [num, count] : freqMap) {
-    minHeap.push({count, num});
+  for (const auto& entry : freqMap) {
+    int num = entry.first;
+    int count = entry.second;
+    minHeap.push(make_pair(count, num));
     if ((int)minHeap.size() > k) {
       minHeap.pop();
     }
@@ -158,7 +162,7 @@ ListNode* mergeKLists(const vector<ListNode*>& lists) {
   ListNode* tail = &dummy;
 
   while (!minHeap.empty()) {
-    auto [val, smallestNode] = minHeap.top();
+    ListNode* smallestNode = minHeap.top().second;
     minHeap.pop();
 
     tail->next = smallestNode;

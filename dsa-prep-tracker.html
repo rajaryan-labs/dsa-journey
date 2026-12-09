@@ -17,6 +17,9 @@
     .topic-list { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; } .topic { display:flex; align-items:center; gap:13px; min-height:72px; } .topic input { width:20px; height:20px; accent-color:var(--primary); cursor:pointer; } .topic-name { font-weight:700; } .topic-meta { font-size:.82rem; color:var(--muted); margin-top:3px; } .badge { margin-left:auto; border-radius:99px; padding:5px 9px; font-size:.72rem; font-weight:700; background:#fff4df; color:#a6680c; } .done .badge { background:#e1f8ef; color:#16825f; }
     form { display:grid; grid-template-columns:1.4fr .9fr .8fr auto; gap:10px; } input, select { border:1px solid #dce0eb; border-radius:9px; padding:10px; background:#fff; color:var(--ink); }
     .problem-list { margin:0; padding:0; list-style:none; } .problem { display:flex; align-items:center; gap:11px; padding:13px 0; border-bottom:1px solid var(--line); } .problem:last-child { border:0; } .problem label { flex:1; } .problem small { display:block; color:var(--muted); margin-top:3px; } .difficulty { border-radius:99px; padding:4px 8px; font-size:.72rem; font-weight:700; } .easy { background:#e2f8f0; color:#118263; } .medium { background:#fff2d9; color:#ad710e; } .hard { background:#ffe4e7; color:#c54353; } .delete { background:transparent; color:#a1a8b4; padding:5px; font-size:1.1rem; }
+    .log-filters { margin:18px 0 6px; } .problem { flex-wrap:wrap; } .problem label { min-width:120px; overflow-wrap:anywhere; }
+    .review-actions { flex-basis:100%; display:flex; gap:8px; flex-wrap:wrap; } .review-actions button { padding:7px 10px; }
+    .review-help { color:var(--muted); font-size:.88rem; margin:10px 0; } #review-status:empty { margin:0; }
     .empty { color:var(--muted); text-align:center; padding:24px; } .footer { color:var(--muted); font-size:.82rem; margin-top:20px; }
     @media(max-width:760px) { .grid{grid-template-columns:repeat(2,1fr)} .wide{grid-column:span 2}.topic-list{grid-template-columns:1fr} form{grid-template-columns:1fr 1fr} form input:first-child{grid-column:span 2} form button{grid-column:span 2} }
     @media(max-width:420px) { .grid{grid-template-columns:1fr}.wide{grid-column:span 1} }
@@ -33,18 +36,24 @@
     </div>
 
     <section>
-      <div class="toolbar"><h2>Topic roadmap</h2><div class="filters"><button class="active" data-filter="all">All</button><button data-filter="todo">To do</button><button data-filter="done">Mastered</button></div></div>
+      <div class="toolbar"><h2>Topic roadmap</h2><div class="filters"><button data-filter="all">All</button><button data-filter="todo">To do</button><button data-filter="done">Mastered</button></div></div>
       <div class="topic-list" id="topics"></div>
     </section>
 
     <section class="card">
       <h2>Problem log</h2>
       <form id="problem-form">
-        <input id="problem-name" required maxlength="80" placeholder="Problem name (e.g. Two Sum)">
-        <select id="problem-topic"></select>
-        <select id="problem-difficulty"><option>Easy</option><option selected>Medium</option><option>Hard</option></select>
+        <input id="problem-name" required maxlength="80" aria-label="Problem name" placeholder="Problem name (e.g. Two Sum)">
+        <select id="problem-topic" aria-label="Topic"></select>
+        <select id="problem-difficulty" aria-label="Difficulty"><option>Easy</option><option selected>Medium</option><option>Hard</option></select>
         <button class="primary" type="submit">Add problem</button>
       </form>
+      <div class="filters log-filters" role="group" aria-label="Problem log views">
+        <button data-log-filter="all">All problems</button>
+        <button data-log-filter="due" id="due-filter">Due for review (0)</button>
+      </div>
+      <p class="review-help" id="review-help" hidden>Try each problem from memory, then record how you solved it. Using a hint brings it back tomorrow.</p>
+      <p class="review-help" id="review-status" role="status"></p>
       <ul class="problem-list" id="problems"></ul>
       <div class="empty" id="empty">No problems logged yet. Add today’s first solve above.</div>
     </section>
@@ -59,30 +68,145 @@
     const key = 'dsa-prep-tracker-v1';
     let state = JSON.parse(localStorage.getItem(key) || '{"topics":{},"problems":[],"lastActive":null,"streak":0}');
     const save = () => localStorage.setItem(key, JSON.stringify(state));
-    const day = new Date().toISOString().slice(0,10);
-    function markActive() {
-      if (state.lastActive === day) return;
-      const yesterday = new Date(Date.now()-864e5).toISOString().slice(0,10);
-      state.streak = state.lastActive === yesterday ? state.streak + 1 : 1;
-      state.lastActive = day; save();
+    const reviewIntervals = [1, 3, 7, 14];
+    let topicFilter = 'all';
+    let logFilter = 'all';
+    let renderedDay;
+
+    function today() {
+      const now = new Date();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const date = String(now.getDate()).padStart(2, '0');
+      return `${now.getFullYear()}-${month}-${date}`;
     }
-    function render(filter='all') {
+
+    function addDays(day, days) {
+      const date = new Date(day + 'T00:00:00Z');
+      date.setUTCDate(date.getUTCDate() + days);
+      return date.toISOString().slice(0, 10);
+    }
+
+    function nextReview(problem) {
+      // Older entries only stored the day the problem was first solved.
+      return problem.reviewOn || addDays(problem.date, reviewIntervals[0]);
+    }
+
+    function currentStreak(day) {
+      if (state.lastActive === day || state.lastActive === addDays(day, -1)) return state.streak || 0;
+      return 0;
+    }
+
+    function markActive(day) {
+      if (state.lastActive === day) return;
+      state.streak = currentStreak(day) + 1;
+      state.lastActive = day;
+    }
+
+    function setFilterButton(button, active) {
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', active);
+    }
+
+    function render() {
+      const day = today();
+      renderedDay = day;
       const complete = roadmap.filter(([name]) => state.topics[name]).length;
-      const solved = state.problems.length;
+      const solved = state.problems.filter(p => p.done).length;
+      const streak = currentStreak(day);
       document.querySelector('#mastered').textContent = `${complete} / ${roadmap.length}`;
       document.querySelector('#solved').textContent = solved;
-      document.querySelector('#streak').textContent = `${state.streak || 0} day${state.streak === 1 ? '' : 's'}`;
+      document.querySelector('#streak').textContent = `${streak} day${streak === 1 ? '' : 's'}`;
       const pct = Math.round((complete / roadmap.length) * 100); document.querySelector('#percentage').textContent = pct + '%'; document.querySelector('#progress').style.width = pct + '%';
-      document.querySelector('#topics').innerHTML = roadmap.filter(([n]) => filter==='all' || (filter==='done' ? state.topics[n] : !state.topics[n])).map(([name, group]) => `
+      document.querySelectorAll('[data-filter]').forEach(b => setFilterButton(b, b.dataset.filter === topicFilter));
+      document.querySelectorAll('[data-log-filter]').forEach(b => setFilterButton(b, b.dataset.logFilter === logFilter));
+      document.querySelector('#topics').innerHTML = roadmap.filter(([n]) => topicFilter==='all' || (topicFilter==='done' ? state.topics[n] : !state.topics[n])).map(([name, group]) => `
         <label class="card topic ${state.topics[name] ? 'done' : ''}"><input type="checkbox" data-topic="${name}" ${state.topics[name]?'checked':''}><span><span class="topic-name">${name}</span><span class="topic-meta">${group}</span></span><span class="badge">${state.topics[name]?'Mastered':'In progress'}</span></label>`).join('') || '<p class="empty">No topics in this view.</p>';
-      document.querySelector('#problems').innerHTML = state.problems.map(p => `<li class="problem"><input type="checkbox" ${p.done?'checked':''} data-problem="${p.id}"><label><strong>${escapeHtml(p.name)}</strong><small>${p.topic} · ${p.date}</small></label><span class="difficulty ${p.difficulty.toLowerCase()}">${p.difficulty}</span><button class="delete" data-delete="${p.id}" aria-label="Delete ${escapeHtml(p.name)}">×</button></li>`).join('');
-      document.querySelector('#empty').hidden = solved > 0;
+      const due = state.problems.filter(p => p.done && nextReview(p) <= day);
+      const reviewing = logFilter === 'due';
+      const visible = reviewing ? due.sort((a, b) => nextReview(a).localeCompare(nextReview(b))) : state.problems;
+      document.querySelector('#due-filter').textContent = `Due for review (${due.length})`;
+      document.querySelector('#review-help').hidden = !reviewing || !due.length;
+      document.querySelector('#problems').innerHTML = visible.map(p => `
+        <li class="problem">
+          <input type="checkbox" id="solved-${p.id}" data-problem="${p.id}" aria-label="Solved ${escapeHtml(p.name)}" ${p.done ? 'checked' : ''}>
+          <label for="solved-${p.id}"><strong>${escapeHtml(p.name)}</strong>
+            <small>${p.topic} · Logged ${p.date}${p.done ? ' · Review due ' + nextReview(p) : ''}</small></label>
+          <span class="difficulty ${p.difficulty.toLowerCase()}">${p.difficulty}</span>
+          <button class="delete" data-delete="${p.id}" aria-label="Delete ${escapeHtml(p.name)}">×</button>
+          ${reviewing ? `<div class="review-actions">
+            <button data-review="${p.id}" data-result="hint">Needed a hint</button>
+            <button data-review="${p.id}" data-result="recalled">Solved from memory</button>
+          </div>` : ''}
+        </li>`).join('');
+      const empty = document.querySelector('#empty');
+      empty.hidden = visible.length > 0;
+      empty.textContent = reviewing ? 'No problems are due for review today.' : 'No problems logged yet. Add today’s first solve above.';
     }
     const escapeHtml = s => s.replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
     document.querySelector('#problem-topic').innerHTML = roadmap.map(([n]) => `<option>${n}</option>`).join('');
-    document.addEventListener('change', e => { if(e.target.dataset.topic){ state.topics[e.target.dataset.topic]=e.target.checked; markActive(); save(); render(document.querySelector('.filters .active').dataset.filter); } if(e.target.dataset.problem){ const p=state.problems.find(x=>x.id===e.target.dataset.problem); p.done=e.target.checked; markActive(); save(); render(); } });
-    document.addEventListener('click', e => { if(e.target.dataset.filter){ document.querySelectorAll('[data-filter]').forEach(b=>b.classList.toggle('active',b===e.target)); render(e.target.dataset.filter); } if(e.target.dataset.delete){ state.problems=state.problems.filter(p=>p.id!==e.target.dataset.delete); save(); render(); } });
-    document.querySelector('#problem-form').addEventListener('submit', e => { e.preventDefault(); const name=document.querySelector('#problem-name'); state.problems.unshift({id:crypto.randomUUID(),name:name.value.trim(),topic:document.querySelector('#problem-topic').value,difficulty:document.querySelector('#problem-difficulty').value,date:day,done:true}); name.value=''; markActive(); save(); render(); });
+    document.addEventListener('change', e => {
+      const {topic, problem} = e.target.dataset;
+      const day = today();
+      if (topic) {
+        state.topics[topic] = e.target.checked;
+      } else if (problem) {
+        const p = state.problems.find(entry => entry.id === problem);
+        p.done = e.target.checked;
+        if (p.done) {
+          p.reviewStep = 0;
+          p.reviewOn = addDays(day, reviewIntervals[0]);
+        }
+      } else {
+        return;
+      }
+      markActive(day);
+      save();
+      render();
+    });
+
+    document.addEventListener('click', e => {
+      const action = e.target.dataset;
+      if (action.filter) {
+        topicFilter = action.filter;
+      } else if (action.logFilter) {
+        logFilter = action.logFilter;
+        document.querySelector('#review-status').textContent = '';
+      } else if (action.review) {
+        const p = state.problems.find(entry => entry.id === action.review);
+        const day = today();
+        if (!p || !p.done || nextReview(p) > day) return;
+        p.reviewStep = action.result === 'hint' ? 0 : Math.min((p.reviewStep || 0) + 1, reviewIntervals.length - 1);
+        p.reviewOn = addDays(day, reviewIntervals[p.reviewStep]);
+        document.querySelector('#review-status').textContent = `${p.name} is due again on ${p.reviewOn}.`;
+        markActive(day);
+        save();
+      } else if (action.delete) {
+        state.problems = state.problems.filter(p => p.id !== action.delete);
+        save();
+      } else {
+        return;
+      }
+      render();
+      if (action.review) (document.querySelector('[data-review]') || document.querySelector('#due-filter')).focus();
+    });
+
+    document.querySelector('#problem-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.querySelector('#problem-name');
+      if (!name.value.trim()) { name.focus(); return; }
+      const day = today();
+      state.problems.unshift({
+        id: crypto.randomUUID(), name: name.value.trim(), topic: document.querySelector('#problem-topic').value,
+        difficulty: document.querySelector('#problem-difficulty').value, date: day, done: true
+      });
+      name.value = '';
+      logFilter = 'all';
+      document.querySelector('#review-status').textContent = '';
+      markActive(day);
+      save();
+      render();
+    });
+    window.addEventListener('focus', () => { if (today() !== renderedDay) render(); });
     render();
   </script>
 </body>

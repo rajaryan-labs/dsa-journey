@@ -39,7 +39,8 @@ int knapsack_2D(vector<int>& wt, vector<int>& val, int W) {
 
 // ─────────────────────────────────────────────────────────────
 //  1b. 0/1 Knapsack — 1D (Space Optimized)  O(W) space
-//  Process w from W down to wt[i] to avoid re-using same item
+//  Scan capacities downward. The smaller dp[w - wt[i]] still holds
+//  its value from before this item, so the item can be taken only once.
 // ─────────────────────────────────────────────────────────────
 int knapsack_1D(vector<int>& wt, vector<int>& val, int W) {
     int n = wt.size();
@@ -52,14 +53,14 @@ int knapsack_1D(vector<int>& wt, vector<int>& val, int W) {
 
 // ─────────────────────────────────────────────────────────────
 //  2. Unbounded Knapsack — Items can be used unlimited times
-//  Process w from LEFT TO RIGHT (allows reuse)
+//  With positive weights, scanning upward lets dp[w - wt[i]] include
+//  this item already. Taking one more copy is allowed.
 // ─────────────────────────────────────────────────────────────
 int unboundedKnapsack(vector<int>& wt, vector<int>& val, int W) {
     vector<int> dp(W + 1, 0);
-    for (int w = 1; w <= W; w++)
-        for (int i = 0; i < (int)wt.size(); i++)
-            if (wt[i] <= w)
-                dp[w] = max(dp[w], dp[w - wt[i]] + val[i]);
+    for (int i = 0; i < (int)wt.size(); i++)
+        for (int w = wt[i]; w <= W; w++)
+            dp[w] = max(dp[w], dp[w - wt[i]] + val[i]);
     return dp[W];
 }
 
@@ -118,7 +119,15 @@ int main() {
     cout << "0/1 Knapsack (1D): " << knapsack_1D(wt, val, W) << "\n"; // 9
 
     cout << "\nUnbounded Knapsack (same items, reuse allowed): "
-         << unboundedKnapsack(wt, val, W) << "\n"; // 11
+         << unboundedKnapsack(wt, val, W) << "\n"; // 9 (weights 3 and 4)
+
+    // Predict dp[4] before running. Scanning downward reads dp[2] while it
+    // is still 0. Scanning upward reads dp[2] after it has become 3.
+    vector<int> singleWeight = {2};
+    vector<int> singleValue = {3};
+    cout << "\nOne item type of weight 2 and value 3, capacity 4\n";
+    cout << "0/1 (descending) = " << knapsack_1D(singleWeight, singleValue, 4) << "\n"; // 3
+    cout << "Unbounded (ascending) = " << unboundedKnapsack(singleWeight, singleValue, 4) << "\n"; // 6
 
     cout << "\n--- Subset Sum ---\n";
     vector<int> nums = {3, 34, 4, 12, 5, 2};

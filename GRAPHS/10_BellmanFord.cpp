@@ -4,60 +4,75 @@
 #include <vector>
 using namespace std;
 
-// Class to represent a directed edge in the graph
 class Edge {
  public:
-  int v;   // Destination vertex
-  int wt;  // Weight of the edge
+  int v;
+  int wt;
 
-  Edge(int v, int wt) {
-    this->v = v;
-    this->wt = wt;
-  }
+  Edge(int v, int wt) : v(v), wt(wt) {}
 };
 
-// Bellman-Ford Algorithm: Finds shortest paths from a single source to all other vertices.
-// Capable of handling negative weight edges, unlike Dijkstra's algorithm.
-// Optimization: Passed the graph 'g' by constant reference 'const vector<vector<Edge>>&' to prevent unnecessary copying.
+// Bellman-Ford finds single-source shortest distances with signed edge weights.
+// INF means unreachable. -INF means a reachable negative cycle can be repeated
+// before continuing to the destination, making the cost arbitrarily small.
+// Each pass scans V adjacency lists and up to E edges. At most V passes are
+// needed, followed by one traversal. Extra space is O(V).
 void bellManFord(int src, const vector<vector<Edge>>& g, int V) {
-  // Distance array initialized to infinity (INT_MAX) for all vertices
-  vector<int> dist(V, INT_MAX);
-  // Distance to the source itself is always 0
+  vector<long long> dist(V, LLONG_MAX);
   dist[src] = 0;
 
-  // The outer loop runs (V - 1) times. 
-  // In the worst case, the shortest path between any two nodes can have at most V - 1 edges.
-  for (int i = 0; i < V - 1; i++) {
-    // Iterate through all vertices 'u' to access their outgoing edges
-    for (int u = 0; u < V; u++) {  // Source vertex of the edge (u -----> v)
-      // Optimization: use 'const Edge& e' to avoid copying the Edge object in memory
-      for (const Edge& e : g[u]) {
-        // Edge Relaxation Step:
-        // Optimization: Added dist[u] != INT_MAX check to prevent integer overflow when adding negative weights to INT_MAX
-        if (dist[u] != INT_MAX && dist[e.v] > dist[u] + e.wt) {
-          dist[e.v] = dist[u] + e.wt;
-        }
+  // After pass k, dist[v] is the cheapest walk to v using at most k edges.
+  // Read last pass's distances so each candidate adds exactly one edge.
+  for (int pass = 1; pass < V; ++pass) {
+    vector<long long> next = dist;
+    for (int u = 0; u < V; ++u) {
+      if (dist[u] == LLONG_MAX) continue;
+      for (const Edge& edge : g[u]) {
+        long long candidate = dist[u] + edge.wt;
+        if (candidate < next[edge.v]) next[edge.v] = candidate;
+      }
+    }
+    if (next == dist) break;
+    dist.swap(next);
+  }
+
+  // A simple path uses at most V - 1 edges. A cheaper walk on pass V must
+  // contain a negative cycle. Mark improved vertices, then their descendants.
+  vector<bool> unbounded(V, false);
+  queue<int> pending;
+  for (int u = 0; u < V; ++u) {
+    if (dist[u] == LLONG_MAX) continue;
+    for (const Edge& edge : g[u]) {
+      if (dist[u] + edge.wt < dist[edge.v] && !unbounded[edge.v]) {
+        unbounded[edge.v] = true;
+        pending.push(edge.v);
+      }
+    }
+  }
+  while (!pending.empty()) {
+    int u = pending.front();
+    pending.pop();
+    for (const Edge& edge : g[u]) {
+      if (!unbounded[edge.v]) {
+        unbounded[edge.v] = true;
+        pending.push(edge.v);
       }
     }
   }
 
-  // Note for future revisions: A final (V-th) loop could be added here to detect negative weight cycles.
-  // If any edge can still be relaxed, it indicates a negative weight cycle exists.
-
-  // Print shortest distances for all vertices from the source
-  for (int i = 0; i < V; i++) {
-    cout << dist[i] << " ";
+  for (int v = 0; v < V; ++v) {
+    if (v > 0) cout << ' ';
+    if (unbounded[v]) cout << "-INF";
+    else if (dist[v] == LLONG_MAX) cout << "INF";
+    else cout << dist[v];
   }
-  cout << endl;
+  cout << '\n';
 }
 
 int main() {
-  int V = 5; // Total number of vertices
-
-  // Adjacency list representation of the graph
+  const int V = 7;
   vector<vector<Edge>> g(V);
 
-  // Constructing the directed graph (can contain negative edge weights)
   g[0].push_back(Edge(1, 2));
   g[0].push_back(Edge(2, 4));
   g[1].push_back(Edge(2, -4));
@@ -65,8 +80,18 @@ int main() {
   g[2].push_back(Edge(3, 2));
   g[3].push_back(Edge(4, 4));
 
-  // Run Bellman-Ford algorithm from source vertex 0
-  bellManFord(0, g, V);
+  // The cycle 5 -> 6 -> 5 costs -1 each lap. Its only exit leads to 3.
+  g[5].push_back(Edge(6, -2));
+  g[6].push_back(Edge(5, 1));
+  g[6].push_back(Edge(3, 1));
 
+  cout << "Distances from 0 with an unreachable negative cycle\n";
+  bellManFord(0, g, V);  // 0 2 -2 0 1 INF INF
+
+  // Predict which distances change when 2 gains an edge to the cycle.
+  // From the cycle, which vertices can you reach after taking one more lap?
+  g[2].push_back(Edge(5, 3));
+  cout << "Distances from 0 after adding 2 -> 5\n";
+  bellManFord(0, g, V);  // 0 2 -2 -INF -INF -INF -INF
   return 0;
 }

@@ -114,14 +114,17 @@ void mergeSorted(const int a[], int n, const int b[], int m,
 // ─────────────────────────────────────────────────────────────────────────────
 // 4. SUBARRAY WITH GIVEN SUM (Non-negative) — Sliding Window — O(n)
 // ─────────────────────────────────────────────────────────────────────────────
-//   Expand window (add right), shrink window (subtract left) until sum
-//   equals target.
+//   Add the next value on the right. While the sum exceeds the target,
+//   drop the leftmost value. With non-negative values, future additions
+//   can only increase or preserve the sum, so each discarded start is safe.
+//   With signed values, [3, -2] sums to 1 after initially exceeding it.
+//   See 09_Prefix_Sums.cpp for an approach that handles this case.
 //
 //   [1, 4, 20, 3, 10, 5]  target=33  →  subarray [20, 3, 10]  indices 2..4
 // ─────────────────────────────────────────────────────────────────────────────
 bool subarrayWithSum(const int arr[], int size, int target,
                      int& start, int& end) {
-    int windowSum = 0;
+    long long windowSum = 0;
     start = 0;
 
     for (int i = 0; i < size; i++) {
@@ -130,7 +133,7 @@ bool subarrayWithSum(const int arr[], int size, int target,
         while (windowSum > target && start <= i) {
             windowSum -= arr[start++];
         }
-        if (windowSum == target) {
+        if (start <= i && windowSum == target) {
             end = i;
             return true;
         }

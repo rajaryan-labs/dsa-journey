@@ -30,11 +30,14 @@ using namespace std;
 
 // ─────────────────────────────────────────────────────────────
 //  1. Two Sum II — sorted array — LC 167
+//  If even nums[lo] + nums[hi] is too small, every remaining pair
+//  using lo is too small. The same argument discards hi for a large sum.
+//  Each step removes one index: O(n) time and O(1) auxiliary space.
 // ─────────────────────────────────────────────────────────────
 vector<int> twoSumSorted(vector<int>& nums, int target) {
-    int lo = 0, hi = nums.size() - 1;
+    int lo = 0, hi = static_cast<int>(nums.size()) - 1;
     while (lo < hi) {
-        int sum = nums[lo] + nums[hi];
+        long long sum = static_cast<long long>(nums[lo]) + nums[hi];
         if (sum == target) return {lo + 1, hi + 1}; // 1-indexed
         else if (sum < target) lo++;
         else                   hi--;
@@ -54,7 +57,7 @@ vector<vector<int>> threeSum(vector<int> nums) {
         if (i > 0 && nums[i] == nums[i-1]) continue; // skip duplicates
         int lo = i + 1, hi = n - 1;
         while (lo < hi) {
-            int sum = nums[i] + nums[lo] + nums[hi];
+            long long sum = static_cast<long long>(nums[i]) + nums[lo] + nums[hi];
             if (sum == 0) {
                 res.push_back({nums[i], nums[lo], nums[hi]});
                 while (lo < hi && nums[lo] == nums[lo+1]) lo++;
@@ -136,9 +139,10 @@ int trap(vector<int>& height) {
 
 // ─────────────────────────────────────────────────────────────
 //  6. Remove Duplicates from Sorted Array — LC 26
-//  Slow pointer: next unique position  |  Fast: scanner
+//  nums[0..slow] holds the distinct values seen so far, in order.
 // ─────────────────────────────────────────────────────────────
 int removeDuplicates(vector<int>& nums) {
+    if (nums.empty()) return 0;
     int slow = 0;
     for (int fast = 1; fast < (int)nums.size(); fast++)
         if (nums[fast] != nums[slow]) nums[++slow] = nums[fast];
@@ -215,8 +219,8 @@ int main() {
     cout << "===== Two Pointers Technique =====\n\n";
 
     vector<int> sorted = {2, 7, 11, 15};
-    auto [i1, i2] = twoSumSorted(sorted, 9);
-    cout << "1. Two Sum II {2,7,11,15} target=9: [" << i1 << "," << i2 << "]\n\n";
+    const auto indices = twoSumSorted(sorted, 9);
+    cout << "1. Two Sum II {2,7,11,15} target=9: [" << indices[0] << "," << indices[1] << "]\n\n";
 
     vector<int> ts = {-1, 0, 1, 2, -1, -4};
     cout << "2. Three Sum {-1,0,1,2,-1,-4}:\n";

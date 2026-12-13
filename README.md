@@ -81,7 +81,7 @@ Open the [prep tracker](dsa-prep-tracker.html) locally in your browser and log a
 - [**GRAPHS**](GRAPHS/) — Graph Basics, BFS/DFS, Cycle Detection, Topological Sort, Dijkstra, Bellman-Ford, Prim's, Kruskal's MST (DSU), Floyd-Warshall, Bridges & Articulation Points, Strongly Connected Components (Kosaraju & Tarjan).
 - [**GREEDY**](GREEDY/) — Activity Selection, Fractional Knapsack, Job Scheduling, Huffman Encoding, Jump Game, Gas Station, Candy, Merge Intervals.
 - [**HEAPS**](HEAPS/) — Custom Min-Heap, Kth Largest, Top K Frequent, Merge K Sorted Lists, Median from Data Stream, Task Scheduler.
-- [**EXERCISES**](EXERCISES) contains worked problems grouped by topic, including [Container With Most Water](EXERCISES/ARRAYS/11_Container_With_Most_Water.cpp) and [Allocate Books](EXERCISES/BINARY-SEARCH/allocate_books_binary_search.cpp).
+- [**CHALLENGES**](CHALLENGES) contains worked problems grouped by topic, including [Container With Most Water](CHALLENGES/ARRAYS/11_Container_With_Most_Water.cpp) and [Allocate Books](CHALLENGES/BINARY-SEARCH/allocate_books_binary_search.cpp).
 - [**LINKED-LIST**](LINKED-LIST/) — Singly, Doubly, and Circular linked list implementations and exercises.
 - [**MATHS**](MATHS/) — Prime Check, Prime Count, Armstrong Number, Number Conversion.
 - [**OOPs**](OOPs/) — Encapsulation, Inheritance, Polymorphism, Abstraction.

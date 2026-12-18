@@ -67,6 +67,7 @@ using namespace std;
 
 class Solution {
  public:
+
   // ==========================================================================
   // METHOD 1: SORTING
   // ==========================================================================
@@ -98,6 +99,7 @@ class Solution {
     // Convert the 1-based rank into a 0-based array index.
     return nums[k - 1];
   }
+
 
   // ==========================================================================
   // METHOD 2: MAX-HEAP
@@ -142,6 +144,7 @@ class Solution {
     // The largest remaining element is the kth largest.
     return maxHeap.top();
   }
+
 
   // ==========================================================================
   // METHOD 3: MIN-HEAP (SIZE K)
@@ -189,6 +192,7 @@ class Solution {
     priority_queue<int, vector<int>, greater<int>> minHeap;
 
     for (int num : nums) {
+
       // Until we have k candidates, every element is useful.
       if (static_cast<int>(minHeap.size()) < k) {
         minHeap.push(num);
@@ -208,6 +212,7 @@ class Solution {
     // The smallest among the k largest elements is the kth largest.
     return minHeap.top();
   }
+
 
   // ==========================================================================
   // METHOD 4: FREQUENCY COUNTING
@@ -330,12 +335,14 @@ class Solution {
     // Step 2: Traverse from the largest possible value to the smallest.
     // ------------------------------------------------------------------------
     for (int index = RANGE - 1; index >= 0; index--) {
+
       // Consume all occurrences of the current number at once.
       k -= frequency[index];
 
       // If the requested rank falls within the current group,
       // this number must be the kth largest.
       if (k <= 0) {
+
         // Reverse the offset to recover the original number.
         return index - OFFSET;
       }
@@ -344,6 +351,7 @@ class Solution {
     // Unreachable when the input satisfies the problem constraints.
     return 0;
   }
+
 
   // ==========================================================================
   // METHOD 5: RANDOMIZED QUICKSELECT (THREE-WAY PARTITIONING)
@@ -423,6 +431,7 @@ class Solution {
     int high = static_cast<int>(nums.size()) - 1;
 
     while (low <= high) {
+
       // ----------------------------------------------------------------------
       // Step 1: Choose a uniformly random pivot from the current range.
       // ----------------------------------------------------------------------
@@ -450,7 +459,9 @@ class Solution {
        */
 
       while (current <= smallerStart) {
+
         if (nums[current] > pivot) {
+
           // Move the larger element into the greater-than region.
           swap(nums[current], nums[greaterEnd]);
 
@@ -459,6 +470,7 @@ class Solution {
         }
 
         else if (nums[current] < pivot) {
+
           // Move the smaller element into the smaller-than region.
           swap(nums[current], nums[smallerStart]);
 
@@ -471,6 +483,7 @@ class Solution {
         }
 
         else {
+
           // The current element already belongs to the equal region.
           current++;
         }
@@ -487,16 +500,19 @@ class Solution {
       // ----------------------------------------------------------------------
 
       if (target < greaterEnd) {
+
         // The target belongs to the greater-than-pivot region.
         high = greaterEnd - 1;
       }
 
       else if (target > smallerStart) {
+
         // The target belongs to the smaller-than-pivot region.
         low = smallerStart + 1;
       }
 
       else {
+
         // The target belongs to the equal-to-pivot region.
         // Every element in this region has the same value.
         return pivot;
@@ -506,6 +522,7 @@ class Solution {
     // Unreachable when the input satisfies the problem constraints.
     return 0;
   }
+
 
   // ==========================================================================
   // LEETCODE ENTRY POINT
@@ -520,8 +537,11 @@ class Solution {
    * called below.
    */
 
-  int findKthLargest(vector<int>& nums, int k) { return byCounting(nums, k); }
+  int findKthLargest(vector<int>& nums, int k) {
+    return byCounting(nums, k);
+  }
 };
+
 
 // ============================================================================
 // LOCAL TEST HARNESS
@@ -587,11 +607,11 @@ int main() {
   using Method = int (Solution::*)(vector<int>&, int);
 
   vector<pair<const char*, Method>> methods = {
-      {"Sorting", &Solution::bySorting},
-      {"Max-Heap", &Solution::byMaxHeap},
-      {"Min-Heap", &Solution::byMinHeap},
-      {"Counting", &Solution::byCounting},
-      {"Quickselect", &Solution::byQuickSelect},
+      {"Sorting",      &Solution::bySorting},
+      {"Max-Heap",     &Solution::byMaxHeap},
+      {"Min-Heap",     &Solution::byMinHeap},
+      {"Counting",     &Solution::byCounting},
+      {"Quickselect",  &Solution::byQuickSelect},
   };
 
   Solution solution;
@@ -602,9 +622,11 @@ int main() {
   cout << "========================================\n\n";
 
   for (const auto& method : methods) {
+
     int passed = 0;
 
     for (const auto& test : tests) {
+
       // Sorting and Quickselect modify the input array.
       // Give every method an independent copy to ensure fair testing.
       vector<int> input = test.nums;
@@ -626,7 +648,8 @@ int main() {
       }
     }
 
-    cout << method.first << ": " << passed << "/" << tests.size()
+    cout << method.first << ": "
+         << passed << "/" << tests.size()
          << " tests passed\n";
   }
 
